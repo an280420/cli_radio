@@ -1,18 +1,37 @@
 defmodule CliRadio do
-  @moduledoc """
-  Documentation for `CliRadio`.
-  """
+  @stations %{
+    "1" => {"Classic FM", "http://icecast.classicfm.com/classicfm"},
+    "2" => {"SomaFM", "http://ice1.somafm.com/groovesalad-128-mp3"},
+    "3" => {"Swiss Jazz", "http://stream.srg-ssr.ch/m/rsj/mp3_128"}
+  }
 
-  @doc """
-  Hello world.
+  def main(_args) do
+    IO.puts "--- Professional CLI Radio (Elixir) ---"
+    loop(nil)
+  end
 
-  ## Examples
+  defp loop(current_container) do
+    IO.puts "\nSelect: 1-3 or q (quit)"
+    input = IO.gets("> ") |> String.trim()
 
-      iex> CliRadio.hello()
-      :world
+    case input do
+      "q" ->
+        stop_current(current_container)
+        IO.puts "Bye!"
+      key when Map.has_key?(@stations, key) ->
+        stop_current(current_container)
+        {name, url} = @stations[key]
+        IO.puts "Playing #{name}..."
+        {:ok, pid} = MuonTrap.Daemon.start_link("mpv", ["--no-video", "--really-quiet", url])
+        loop(pid)
+      _ ->
+        IO.puts "Unknown command"
+        loop(current_container)
+    end
+  end
 
-  """
-  def hello do
-    :world
+  defp stop_current(nil), do: :ok
+  defp stop_current(pid) do
+    GenServer.stop(pid)
   end
 end
