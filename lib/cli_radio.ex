@@ -18,15 +18,19 @@ defmodule CliRadio do
       "q" ->
         stop_current(current_container)
         IO.puts "Bye!"
-      key when Map.has_key?(@stations, key) ->
-        stop_current(current_container)
-        {name, url} = @stations[key]
-        IO.puts "Playing #{name}..."
-        {:ok, pid} = MuonTrap.Daemon.start_link("mpv", ["--no-video", "--really-quiet", url])
-        loop(pid)
+
       _ ->
-        IO.puts "Unknown command"
-        loop(current_container)
+        case Map.fetch(@stations, input) do
+          {:ok, {name, url}} ->
+            stop_current(current_container)
+            IO.puts "Playing #{name}..."
+            {:ok, pid} = MuonTrap.Daemon.start_link("mpv", ["--no-video", "--really-quiet", url])
+            loop(pid)
+
+          :error ->
+            IO.puts "Unknown command"
+            loop(current_container)
+        end
     end
   end
 
